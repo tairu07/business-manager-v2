@@ -92,5 +92,17 @@ describe("株分析サロンLP シェア時のカード(X など)", () => {
     expect(cardLines(share.images.lpV3)).toEqual([...kabuSalonV3Copy.shareCard.lines]);
     const images = [share.images.lp, share.images.lpV1, share.images.lpV3];
     expect(new Set(images).size).toBe(images.length);
+    // 3つ目のLP: カードの文字はページの見出しと同じ。金の語と、打ち消しの一文(副題)もそろえる
+    // (画像だけが出回っても「収入の約束ではなく」が付くように)
+    const v3 = kabuSalonV3Copy;
+    expect(v3.shareCard.lines.join("")).toBe(v3.hero.heading.join(""));
+    expect(v3.shareCard.gold).toBe(v3.hero.gold);
+    expect(v3.shareCard.sub).toContain("収入の約束ではなく");
+    const card = script.match(
+      /file: "kabu-salon-v3\.png",\s*lines: \[[^\]]*\],\s*gold: ("[^"]*"),\s*sub:\s*("[^"]*")/
+    );
+    expect(card).not.toBeNull();
+    expect(JSON.parse(card?.[1] ?? '""')).toBe(v3.shareCard.gold);
+    expect(JSON.parse(card?.[2] ?? '""')).toBe(v3.shareCard.sub);
   });
 });

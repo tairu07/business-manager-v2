@@ -147,6 +147,22 @@ body:has(.ks) {
 .ks .br-sm {
   display: none;
 }
+/* 文節のかたまり。途中では折れず、入らない幅のときだけ、かたまりの切れ目で折れる
+   (見出しの最後の1〜2文字だけが次の行に落ちるのを防ぐ。parts.tsx の Phrases が使う) */
+.ks .nb {
+  display: inline-block;
+}
+/* 1〜2文字だけが次の行に落ちるのを減らす。行の長さをそろえ、対応しているブラウザでは文節の切れ目で折る
+   (対応していないブラウザでは、今までどおりの折れ方になる) */
+.ks .h2,
+.ks .okami__quote,
+.ks .step__title,
+.ks .faq__q,
+.ks .plan__name,
+.ks .final__title {
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
 @media (max-width: 600px) {
   .ks .br-sm {
     display: inline;
@@ -323,7 +339,8 @@ body:has(.ks) {
   align-items: center;
   justify-content: center;
   position: relative;
-  padding: 140px 24px 100px;
+  /* 下は、Scroll の目印(高さ約80px+下36px)が中身に重ならないだけあける */
+  padding: 140px 24px 140px;
   text-align: center;
   overflow: hidden;
 }
@@ -401,12 +418,15 @@ body:has(.ks) {
 .ks .hero__scroll {
   position: absolute;
   bottom: 36px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* 左右いっぱいに置いて中央ぞろえにする。translateX(-50%) で寄せると、
+     出現の動き(translateY)に上書きされて右へずれる */
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  pointer-events: none;
 }
 .ks .hero__scroll-line {
   width: 1px;
@@ -500,7 +520,7 @@ body:has(.ks) {
 }
 @media (max-width: 600px) {
   .ks .hero {
-    padding: 104px 20px 96px;
+    padding: 104px 20px 108px;
   }
   .ks .hero__title {
     font-size: 1.85rem;

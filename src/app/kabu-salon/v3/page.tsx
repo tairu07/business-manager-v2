@@ -10,6 +10,7 @@ import {
   Gold,
   KS_SCRIPT,
   Lines,
+  Phrases,
   ROMAN,
   Sentences,
 } from "../parts";
@@ -219,11 +220,11 @@ export default function KabuSalonV3Page() {
               </Fragment>
             ))}
           </h1>
-          {/* 1:1:1 を目で見せる帯(読み上げでは「本業1、副業1、投資1」) */}
-          <p
-            className="hero__ratio"
-            aria-label={copy.pillars.map((p) => `${p}1`).join("、")}
-          >
+          {/* 1:1:1 を目で見せる帯。読み上げには、見えない文字「本業1、副業1、投資1」を渡す */}
+          <p className="hero__ratio">
+            <span className="hero__ratio-sr">
+              {copy.pillars.map((pillar) => `${pillar}1`).join("、")}
+            </span>
             {copy.pillars.map((pillar, i) => (
               <Fragment key={pillar}>
                 {i > 0 ? (
@@ -351,7 +352,9 @@ export default function KabuSalonV3Page() {
               <div className="fit__col fit__col--no">
                 <div className="fit__head">
                   <span className="fit__head-mark">Not For</span>
-                  {copy.fit.noHeading}
+                  <span>
+                    <Phrases text={copy.fit.noHeading} after={["には"]} />
+                  </span>
                 </div>
                 <ul className="fit__list">
                   {copy.fit.no.map((item) => (
@@ -368,7 +371,9 @@ export default function KabuSalonV3Page() {
           <div className="container">
             <Eyebrow en="Flow" jp={kabuSalonCopy.flow.heading} />
             <h2 className="h2 reveal">
-              {open ? kabuSalonCopy.flow.title : kabuSalonCopy.flow.closedTitle}
+              <Phrases
+                text={open ? kabuSalonCopy.flow.title : kabuSalonCopy.flow.closedTitle}
+              />
             </h2>
             <ol className="precepts reveal">
               {(open ? kabuSalonCopy.flow.steps : kabuSalonCopy.flow.closedSteps).map(
@@ -476,8 +481,9 @@ export default function KabuSalonV3Page() {
           </div>
           <div className="disclaimer">
             <h2 className="disclaimer__title">{disclaimer.heading}</h2>
+            {/* このLPには過去の株の売買の記述が無いので、その一文は出さない */}
             {disclaimer.items.map((item) => (
-              <p key={item}>{item}</p>
+              <p key={item}>{item.replace(disclaimer.pastTradesNote, "")}</p>
             ))}
           </div>
           <PhotoCredits photos={Object.values(photos)} />

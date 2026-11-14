@@ -68,9 +68,19 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     for (const pillar of ["本業", "副業", "投資"]) expect(heroText).toContain(pillar);
     // 帯は「1」が3つ。読み上げ用の名前も付いている
     expect(container.querySelectorAll(".hero__ratio-num")).toHaveLength(3);
-    expect(container.querySelector(".hero__ratio")?.getAttribute("aria-label")).toBe(
+    // 読み上げには、見えない文字で「本業1、副業1、投資1」を渡す(p に aria-label は付けられない決まり)。
+    // 目で見る側の「1」と柱の名前は、二重に読まれないよう隠す
+    expect(container.querySelector(".hero__ratio-sr")?.textContent).toBe(
       "本業1、副業1、投資1"
     );
+    expect(container.querySelector(".hero__ratio")?.hasAttribute("aria-label")).toBe(
+      false
+    );
+    for (const el of Array.from(
+      container.querySelectorAll(".hero__ratio-item, .hero__ratio-sep")
+    )) {
+      expect(el.getAttribute("aria-hidden")).toBe("true");
+    }
     // 見出しはスマホで折れない長さ(1行10文字以内、2〜3行)
     const lines = kabuSalonV3Copy.hero.heading;
     expect(lines.length).toBeGreaterThanOrEqual(2);
@@ -94,7 +104,9 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
       absolute: expect.stringContaining("本業・副業・投資を、1:1:1に"),
     });
     // 説明文でも、後ろが切られる前に打ち消しが出る
-    expect(String(metadata.description).indexOf("約束ではなく")).toBeLessThan(50);
+    const denialAt = String(metadata.description).indexOf("約束ではなく");
+    expect(denialAt).toBeGreaterThanOrEqual(0);
+    expect(denialAt).toBeLessThan(50);
     // 節の並びは、目指す形 → 読み手の気持ち → 見方を変える → スイッチ → 受け取れるもの → タイちゃんのこと
     expect(kabuSalonV3Copy.sections.map((section) => section.id)).toEqual([
       "ratio",
@@ -136,7 +148,14 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     expect(text).toContain("今は毎月1回で、追加料金はありません");
     expect(text).toContain("3ヶ月に1回ほどに減らすことを考えています");
     expect(text).toContain("時期と料金は、まだ決まっていません");
-    expect(text).toContain("これから入る方の回数は、募集のときにお知らせします");
+    // 募集を開くときは、これから入る人の面談の回数を決めて書く。
+    // 「募集のときにお知らせします」を、申込ボタンの横に残さない(v3Open を true にすると、ここで落ちる)
+    if (kabuSalonConfig.enrollment.v3Open) {
+      expect(text).not.toContain("募集のときにお知らせします");
+      expect(container.querySelector("#faq")?.textContent).toContain("これから入る方");
+    } else {
+      expect(text).toContain("これから入る方の回数は、募集のときにお知らせします");
+    }
     expect(text).not.toContain("3ヶ月に1回になります");
     // 副業の知識: まだ無いものを、あるように書かない
     expect(text).toContain("副業の講座や教材は、今はまだありません");
@@ -160,7 +179,12 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     );
     expect(labels).toEqual(["本業", "副業", "投資"]);
     expect(ratio?.querySelectorAll(".ratio__col")).toHaveLength(3);
-    expect(ratio?.textContent).toMatch(/約束|保証/);
+    expect(ratio?.querySelector(".lead")?.textContent).toContain(
+      "結果の約束ではありません"
+    );
+    expect(ratio?.querySelector(".values-note")?.textContent).toContain(
+      "収入や利益を約束するものでもありません"
+    );
   });
 
   it("スイッチの節があり、節の見出しはスマホで折れない長さ", () => {
@@ -200,6 +224,11 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     const heading = screen.getByRole("heading", { name: "免責事項" });
     expect(heading.parentElement?.textContent).toMatch(/投資助言・代理業ではありません/);
     expect(heading.closest("details")).toBeNull();
+    // このLPには過去の株の売買の記述が無いので、その一文は出さない(売買を勧めない旨は残す)
+    expect(heading.parentElement?.textContent).not.toContain("過去の売買");
+    expect(heading.parentElement?.textContent).toContain(
+      "特定の金融商品の売買を推奨・勧誘するものではありません"
+    );
   });
 
   it("収入や利益の約束に読める言葉、他社の登録商標、本名・社名を含まない", () => {
@@ -228,6 +257,8 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
         "仕手",
         "ファンド",
         "サヤ取り",
+        "爆益",
+        "会社として",
       ]) {
         expect(text).not.toContain(phrase);
       }
@@ -235,6 +266,8 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
         expect(text).not.toContain(word);
       }
     }
+    // 「月◯万円」のような金額の例を出さない
+    expect(content).not.toMatch(/月[0-90-9]+万円/);
     // 感嘆符で煽らない(描画結果には演出用スクリプトの「!」が混ざるので、文言だけを見る)
     expect(content).not.toMatch(/[!!]/);
     expect(rendered).toContain("タイちゃん");
@@ -270,6 +303,21 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     }
     // 同じ質問が2回出ない
     expect(new Set(faq.map((item) => item.q)).size).toBe(faq.length);
+  });
+
+  it("流れの見出しと「向いていません」の見出しは、文節のかたまりで折れる(最後の1文字だけ落ちない)", () => {
+    const { container } = render(<KabuSalonV3Page />);
+    const chunks = (selector: string) =>
+      Array.from(container.querySelectorAll(`${selector} .nb`)).map(
+        (el) => el.textContent
+      );
+    const flow = chunks("#flow h2");
+    expect(flow.length).toBe(2);
+    expect(flow[1]).toBe("参加まで。");
+    expect(chunks(".fit__col--no .fit__head")).toEqual([
+      "こんな人には",
+      "向いていません",
+    ]);
   });
 
   it("特商法・プライバシーポリシー・利用規約へのリンクがある", () => {

@@ -2,8 +2,8 @@ import { Fragment } from "react";
 
 /**
  * 株分析サロンのLPで使う小さな部品(見出しの金文字・改行・ナビと点描の演出)。
- * 3つ目のLP(./v3)が使う。本線(./page.tsx)と前のLP(./v1)は、同じ部品をそれぞれのファイルの中に
- * 持っている(先に作ったため)。直すときは3か所をそろえること。
+ * 3つ目のLP(./v3)が使う。本線(./page.tsx)と前のLP(./v1)は、Phrases のほかは、同じ部品を
+ * それぞれのファイルの中に持っている(先に作ったため)。直すときは3か所をそろえること。
  */
 
 /** 実際に使う書体・ウェイトだけ要求する(明朝 400/500/600、ゴシック 300〜700、欧文は italic のみ) */
@@ -66,6 +66,43 @@ export function Sentences({ text }: { text: string }) {
           {i > 0 && <br className="br-sm" />}
           {s}。
         </Fragment>
+      ))}
+    </>
+  );
+}
+
+/**
+ * 文を、文節のかたまり(.nb)に分けて出す。after の語の直後が切れ目になる。
+ * かたまりの途中では折れないので、「…参加ま/で。」のように最後の1〜2文字だけが次の行に落ちない。
+ * 1行に入る幅では、今までどおり1行のまま。
+ */
+export function Phrases({
+  text,
+  after = ["、"],
+}: {
+  text: string;
+  after?: ReadonlyArray<string>;
+}) {
+  const chunks: string[] = [];
+  let rest = text;
+  while (rest) {
+    // いちばん手前にある切れ目を探す
+    let cut = -1;
+    for (const word of after) {
+      const at = rest.indexOf(word);
+      if (at >= 0 && (cut < 0 || at + word.length < cut)) cut = at + word.length;
+    }
+    if (cut < 0 || cut >= rest.length) break;
+    chunks.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest) chunks.push(rest);
+  return (
+    <>
+      {chunks.map((chunk, i) => (
+        <span className="nb" key={i}>
+          {chunk}
+        </span>
       ))}
     </>
   );

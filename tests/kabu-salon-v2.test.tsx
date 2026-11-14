@@ -74,6 +74,10 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
     const heading = screen.getByRole("heading", { name: "免責事項" });
     expect(heading.parentElement?.textContent).toMatch(/投資助言・代理業ではありません/);
     expect(heading.closest("details")).toBeNull();
+    // 過去の売買(シリウスビジョン)を載せているので、その一文も出す
+    expect(heading.parentElement?.textContent).toContain(
+      "本ページに記載した過去の売買は運営者個人の事実の記述であり、将来の成果を保証するものではありません。"
+    );
   });
 
   it("推奨・利回りの約束・会員の売買実績と読まれる表現、本名・社名を含まない", () => {

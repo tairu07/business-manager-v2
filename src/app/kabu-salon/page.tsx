@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { kabuSalonConfig, withTax, yen } from "@/config/kabuSalon";
 import { kabuSalonCopy } from "@/content/kabuSalon";
 import { kabuSalonV2Copy as copy, memberVoices } from "@/content/kabuSalonV2";
+import { Phrases } from "./parts";
 import { Photo, PhotoCredits, photoStyle, resolvePhoto } from "./photos";
 import { shareMetadata } from "./share";
 import "./kabu-salon.css";
@@ -492,7 +493,9 @@ export default function KabuSalonV2Page() {
               <div className="fit__col fit__col--no">
                 <div className="fit__head">
                   <span className="fit__head-mark">Not For</span>
-                  {copy.fit.noHeading}
+                  <span>
+                    <Phrases text={copy.fit.noHeading} after={["には"]} />
+                  </span>
                 </div>
                 <ul className="fit__list">
                   {copy.fit.no.map((item) => (
@@ -509,7 +512,9 @@ export default function KabuSalonV2Page() {
           <div className="container">
             <Eyebrow en="Flow" jp={kabuSalonCopy.flow.heading} />
             <h2 className="h2 reveal">
-              {open ? kabuSalonCopy.flow.title : kabuSalonCopy.flow.closedTitle}
+              <Phrases
+                text={open ? kabuSalonCopy.flow.title : kabuSalonCopy.flow.closedTitle}
+              />
             </h2>
             <ol className="precepts reveal">
               {(open ? kabuSalonCopy.flow.steps : kabuSalonCopy.flow.closedSteps).map(

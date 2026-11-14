@@ -37,6 +37,18 @@
   color: var(--gold);
   opacity: 0.85;
 }
+/* 読み上げ用の文字(見えないが、読み上げソフトには「本業1、副業1、投資1」と伝わる) */
+.ks-v3 .hero__ratio-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 /* ほかのヒーローの部品と同じ出方にする(見出しのあと、リードの前) */
 .ks.ks-v3.js .hero__ratio {
   opacity: 0;
@@ -116,10 +128,19 @@
 
 /* 枠の注記のすぐ下に続く、小さい断り(線は引かず、間をつめる) */
 .ks-v3 .v3-footnote {
-  max-width: 880px;
   margin-top: 22px;
   padding-top: 0;
   border-top: none;
+}
+/* スイッチの節: 枠の注記の右端を、上の場面の一覧とそろえる */
+.ks-v3 #switch .note-box {
+  max-width: none;
+}
+
+/* 3本柱の小見出しも、文節の切れ目で折る(共通の決まりは kabu-salon.css の「1〜2文字だけが…」) */
+.ks-v3 .ratio__title {
+  text-wrap: balance;
+  word-break: auto-phrase;
 }
 
 /* 引用と段落の節は、見出しとの間を少しあける */
@@ -178,10 +199,47 @@
     line-height: 2rem;
   }
 }
+/* PC: 1:1:1 の帯のぶんを詰めて、ノートPCの高さでもボタンが1画面目に入るようにする */
+@media (min-width: 601px) {
+  .ks.ks-v3 .hero {
+    padding-top: 120px;
+  }
+  .ks.ks-v3 .hero__badge {
+    margin-bottom: 32px;
+  }
+  .ks.ks-v3 .hero__title {
+    line-height: 1.6;
+    margin-bottom: 22px;
+  }
+  .ks.ks-v3 .hero__ratio {
+    margin-bottom: 22px;
+  }
+  .ks.ks-v3 .hero__sub {
+    line-height: 2;
+    margin-bottom: 20px;
+  }
+  .ks.ks-v3 .hero__note {
+    margin-bottom: 32px;
+  }
+}
 /* 幅のせまいスマホ(320px 台)でも、見出しの1行(10文字)が折れないようにする */
 @media (max-width: 359px) {
   .ks.ks-v3 .hero__title {
     font-size: 1.6rem;
+  }
+  /* 大きな引用が1行ずつに収まり、3本柱の説明が細くなりすぎないようにする */
+  .ks.ks-v3 .okami__quote {
+    font-size: 1.25rem;
+    padding-left: 18px;
+  }
+  .ks-v3 .ratio__col {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 0 16px;
+    padding: 30px 16px 28px;
+  }
+  .ks-v3 .ratio__title {
+    font-size: 1rem;
+    letter-spacing: 0.04em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
