@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { metadata as lpMetadata } from "@/app/kabu-salon/page";
 import { metadata as lpV1Metadata } from "@/app/kabu-salon/v1/page";
-import { metadata as lpV3Metadata } from "@/app/kabu-salon/_v3/page";
+import { metadata as lpV3Metadata } from "@/app/kabu-salon/v3/page";
 import { kabuSalonBaseUrl, kabuSalonConfig } from "@/config/kabuSalon";
 import { kabuSalonCopy } from "@/content/kabuSalon";
 import { kabuSalonV2Copy } from "@/content/kabuSalonV2";

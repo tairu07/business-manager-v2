@@ -20,9 +20,6 @@ import "../v2.css";
 import "./v3.css";
 
 /**
- * 【作成中】文言が仮のあいだは、このフォルダを _v3 にして公開していない
- * (Next.js は _ で始まるフォルダを URL にしない)。文言が決まったら v3 に戻して公開する。
- *
  * 株分析サロン 3つ目のLP(「本業・副業・投資を 1:1:1 に」)。本線(/kabu-salon)とは別のURLに置く。
  * 2026/11/14 の本人の録音(サロンをどういうサロンにしていきたいか)をもとに作った。
  * 文言は src/content/kabuSalonV3.ts。価格・URL・免責・参加までの流れ・共通のFAQは、ほかのLPと同じものを使う。
@@ -271,6 +268,7 @@ export default function KabuSalonV3Page() {
               <SectionHeading section={section} />
               {section.lead ? <p className="lead reveal">{section.lead}</p> : null}
               <SectionBody section={section} />
+              {/* スイッチの節の注記は、線引き(面談は売買の相談の場ではない)なので枠で目立たせる */}
               {section.note ? (
                 <p
                   className={
@@ -279,6 +277,9 @@ export default function KabuSalonV3Page() {
                 >
                   {section.id === "switch" ? section.note : `※ ${section.note}`}
                 </p>
+              ) : null}
+              {section.footnote ? (
+                <p className="values-note v3-footnote reveal">※ {section.footnote}</p>
               ) : null}
             </div>
           </section>

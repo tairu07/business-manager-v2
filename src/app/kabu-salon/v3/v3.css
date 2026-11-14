@@ -114,6 +114,14 @@
   line-height: 2;
 }
 
+/* 枠の注記のすぐ下に続く、小さい断り(線は引かず、間をつめる) */
+.ks-v3 .v3-footnote {
+  max-width: 880px;
+  margin-top: 22px;
+  padding-top: 0;
+  border-top: none;
+}
+
 /* 引用と段落の節は、見出しとの間を少しあける */
 .ks-v3 .v3-okami {
   margin-top: 48px;

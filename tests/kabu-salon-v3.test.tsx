@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import KabuSalonV3Page, { metadata } from "@/app/kabu-salon/_v3/page";
+import KabuSalonV3Page, { metadata } from "@/app/kabu-salon/v3/page";
 import { kabuSalonConfig, withTax, yen } from "@/config/kabuSalon";
 import { kabuSalonV3Copy } from "@/content/kabuSalonV3";
 
@@ -77,6 +77,78 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     expect(lines.length).toBeLessThanOrEqual(3);
     for (const line of lines) expect(len(line)).toBeLessThanOrEqual(10);
     expect(lines.some((line) => line.includes(kabuSalonV3Copy.hero.gold))).toBe(true);
+  });
+
+  it("依頼どおり、見出しは「本業・副業・投資を、1:1:1に。」。すぐ下で約束ではないと打ち消し、スイッチを一緒に押すと受ける", () => {
+    const { container } = render(<KabuSalonV3Page />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "本業・副業・投資を、1:1:1に。"
+    );
+    expect(container.querySelector("h1 .gold")?.textContent).toBe("1:1:1");
+    const lead = kabuSalonV3Copy.hero.lead;
+    // 見出しが言い切りなので、リードの1行目で「収入の約束ではない」と書く
+    expect(lead[0]).toBe("収入の約束ではなく、目指す形。");
+    expect(lead.join("")).toContain("スイッチを一緒に押します");
+    for (const line of lead) expect(len(line)).toBeLessThanOrEqual(24);
+    expect(metadata.title).toEqual({
+      absolute: expect.stringContaining("本業・副業・投資を、1:1:1に"),
+    });
+    // 説明文でも、後ろが切られる前に打ち消しが出る
+    expect(String(metadata.description).indexOf("約束ではなく")).toBeLessThan(50);
+    // 節の並びは、目指す形 → 読み手の気持ち → 見方を変える → スイッチ → 受け取れるもの → タイちゃんのこと
+    expect(kabuSalonV3Copy.sections.map((section) => section.id)).toEqual([
+      "ratio",
+      "problem",
+      "reframe",
+      "switch",
+      "contents",
+      "story",
+    ]);
+    expect(container.querySelector("#reframe h2")?.textContent).toBe("怠け者は、才能。");
+  });
+
+  it("面談は「行動を一手進める時間」。株の売買や、投資の個別の相談の場ではないと、その場で線を引く", () => {
+    const { container } = render(<KabuSalonV3Page />);
+    // スイッチの節: 枠の注記で「一手」は株の売買ではないと書く
+    const box = container.querySelector("#switch .note-box")?.textContent ?? "";
+    expect(box).toContain("株の売買ではありません");
+    expect(box).toContain("投資の個別の相談");
+    // 場面は本人が話した進め方の例で、会員の体験談ではない(声を作らない)
+    const footnote = container.querySelector("#switch .v3-footnote")?.textContent ?? "";
+    expect(footnote).toContain("実際の会員の話ではありません");
+    expect(footnote).toContain("ご自身の負担です");
+    // 受け取れるもの: 面談のカードでも同じ線を引く
+    const contents = container.querySelector("#contents")?.textContent ?? "";
+    expect(contents).toContain("投資の個別の相談や、買う銘柄の話は扱いません");
+    // 料金の注記と、向かない人にも書く
+    expect(container.querySelector("#pricing .pricing-note")?.textContent).toContain(
+      "買う銘柄・売り買いの判断は扱いません"
+    );
+    expect(container.querySelector(".fit__col--no")?.textContent).toContain(
+      "面談で、買う株を相談したい"
+    );
+  });
+
+  it("予定のことは、予定として書く(面談の回数・別のコース・副業の知識)", () => {
+    const { container } = render(<KabuSalonV3Page />);
+    const text = container.textContent ?? "";
+    // 面談: 今は月1回(追加料金なし)。この先は「考えています」「まだ決まっていません」
+    expect(text).toContain("今は毎月1回で、追加料金はありません");
+    expect(text).toContain("3ヶ月に1回ほどに減らすことを考えています");
+    expect(text).toContain("時期と料金は、まだ決まっていません");
+    expect(text).toContain("これから入る方の回数は、募集のときにお知らせします");
+    expect(text).not.toContain("3ヶ月に1回になります");
+    // 副業の知識: まだ無いものを、あるように書かない
+    expect(text).toContain("副業の講座や教材は、今はまだありません");
+    expect(
+      Array.from(container.querySelectorAll("#pricing .plan__list li")).map(
+        (li) => li.textContent
+      )
+    ).toContain("副業の知識(予定。時期は未定)");
+    // 1:1:1 は、達成した人の実績ではなく、これから掲げる目標
+    const ratioNote = container.querySelector("#ratio .values-note")?.textContent ?? "";
+    expect(ratioNote).toContain("達成した人の実績を示すものではなく");
+    expect(ratioNote).toContain("損をすることもあります");
   });
 
   it("1:1:1 の節は3本の柱(本業・副業・投資)で、約束ではないことをその場で書く", () => {
@@ -178,6 +250,13 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
       (item) => item.q.includes("面談") && item.q.includes("銘柄")
     );
     expect(interview?.a).toMatch(/^教えません/);
+    // 「入れば達成できますか」には、約束できないと答える
+    const promise = faq.find((item) => item.q.includes("達成できますか"));
+    expect(promise?.a).toMatch(/^約束はできません/);
+    expect(promise?.a).toContain("損をすることもあります");
+    // このLPだけの質問は7つ。すでに会員の人への説明もある
+    expect(faq.some((item) => item.q.includes("すでに会員です"))).toBe(true);
+    expect(faq).toHaveLength(7 + 4 + 2 + 1);
     for (const q of [
       "出られない日",
       "聞くだけでも大丈夫",

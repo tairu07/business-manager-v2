@@ -34,7 +34,7 @@ export const CARDS = [
     file: "kabu-salon-v3.png",
     lines: ["本業・副業・投資を、", "1:1:1に。"],
     gold: "1:1:1",
-    sub: "毎週のZoom配信と、個別の面談。",
+    sub: "収入の約束ではなく、目指す形。スイッチは一緒に押します。",
   },
 ];
 

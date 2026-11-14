@@ -287,6 +287,33 @@ body:has(.ks) {
     padding: 9px 18px;
   }
 }
+/* 幅のせまいスマホ: サロン名と右上のボタンがぶつからないよう、字間とボタンの余白をつめる */
+@media (max-width: 400px) {
+  .ks .nav {
+    gap: 10px;
+  }
+  .ks .nav__brand {
+    gap: 10px;
+  }
+  .ks .nav__name {
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+  }
+  .ks .nav__cta {
+    padding: 9px 12px;
+    letter-spacing: 0.12em;
+  }
+}
+@media (max-width: 340px) {
+  .ks .nav__name {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+  }
+  .ks .nav__cta {
+    padding: 8px 10px;
+    font-size: 0.7rem;
+  }
+}
 
 /* ---------- ヒーロー ---------- */
 .ks .hero {
