@@ -41,7 +41,17 @@ describe("3つ目のLP: 募集中(v3Open だけ true)の表示", () => {
     expect(text).not.toContain("今期の募集は終了");
     expect(text).not.toContain("LINE");
     expect(container.querySelector(".plan__tag")?.textContent).toBe("月額会員");
-    expect(container.querySelector(".hero__after")).toBeNull();
+    // 初月無料のリンクのあいだは、最初のボタンの下に、言葉と条件を並べて出す(それ以外は何も出さない)
+    const { kabuSalonFreeStartNote } = await import("@/content/kabuSalon");
+    const after = container.querySelector(".hero__after");
+    if (kabuSalonFreeStartNote) {
+      expect(after?.textContent).toBe(kabuSalonFreeStartNote);
+      expect(container.querySelector(".plan__limit")?.textContent).toContain(
+        "お申込みの月は無料"
+      );
+    } else {
+      expect(after).toBeNull();
+    }
     // 価格の行には、解約できることを書く。流れは申込ボタンから始まる
     expect(container.querySelector(".hero__note")?.textContent).toContain(
       "いつでも解約できます"

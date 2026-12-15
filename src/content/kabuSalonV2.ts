@@ -1,5 +1,12 @@
 import { kabuSalonConfig, withTax, yen } from "@/config/kabuSalon";
-import { kabuSalonBillingFaq, kabuSalonSharedFaq } from "@/content/kabuSalon";
+import {
+  kabuSalonBillingFaq,
+  kabuSalonBillingLine,
+  kabuSalonFreeStartNote,
+  kabuSalonOpenCtaNote,
+  kabuSalonPaymentNote,
+  kabuSalonSharedFaq,
+} from "@/content/kabuSalon";
 
 /**
  * 株分析サロン 新LP の全文言。2026/11/13 から本線(/kabu-salon)で公開している(本人の指示)。
@@ -31,7 +38,7 @@ import { kabuSalonBillingFaq, kabuSalonSharedFaq } from "@/content/kabuSalon";
  * - 個別銘柄の売買推奨・利回りの約束・断定表現は書かない(弁護士指針)。本名・社名は出さない
  */
 
-const { pricing, operator, name, zoom } = kabuSalonConfig;
+const { pricing, operator, name, zoom, enrollment } = kabuSalonConfig;
 
 const price = `月額 ${yen(pricing.regular)}(税込 ${yen(withTax(pricing.regular))})`;
 
@@ -47,7 +54,10 @@ export const kabuSalonV2Copy = {
   },
 
   hero: {
-    badge: "MEMBERSHIP — 毎週、Zoomで配信",
+    /** 初月無料のリンクのあいだは、いちばん上でそれを知らせる(条件は、ボタンの下の openNote に書く) */
+    badge: kabuSalonFreeStartNote
+      ? "LAUNCH — いまは初月無料"
+      : "MEMBERSHIP — 毎週、Zoomで配信",
     heading: ["バリュー株を、", "自分で見つけたい人へ。"],
     gold: "自分で",
     lead: [
@@ -60,7 +70,9 @@ export const kabuSalonV2Copy = {
     priceOnly: `${price}。`,
     cta: "申し込む",
     ctaSecondary: "配信の中身を見る",
-    ctaNote: "Discordでログインして決済すると、1分ほどで会員の部屋が開きます。",
+    ctaNote: kabuSalonOpenCtaNote,
+    /** 募集中、ヒーローのボタンの下に出す一言(初月無料のリンクのときだけ。それ以外は null) */
+    openNote: kabuSalonFreeStartNote,
   },
 
   /** P(問題)+ A(親近) */
@@ -246,7 +258,7 @@ export const kabuSalonV2Copy = {
       "録画と要約が残り、質問にはタイちゃん本人が、配信の中で答えます。",
     ],
     tag: "月額会員",
-    limit: `初回はお申込み時に決済し、2ヶ月目からは毎月${pricing.billing.dayOfMonth}日に自動で更新されます。日割りはありません。`,
+    limit: kabuSalonBillingLine(enrollment.open),
     includes: [
       `週${zoom.perWeek}回のZoom配信(録画あり)`,
       "定点観測・決算・絞り込みの実演",
@@ -258,7 +270,7 @@ export const kabuSalonV2Copy = {
     ],
     notes: [
       `解約はDiscord内の運営宛メッセージで、いつでもできます(課金日である毎月${pricing.billing.dayOfMonth}日の前日まで)。`,
-      "決済はクレジットカード。Discordでログインしてから決済するので、完了後1分ほどで会員の部屋が開きます。",
+      kabuSalonPaymentNote,
     ],
     cta: "申し込む",
   },
@@ -306,7 +318,7 @@ export const kabuSalonV2Copy = {
         q: "何人くらいいますか?",
         a: "最初の募集で20人を超えました。目標は200人です。人数が増えても、毎週の配信の中身は変えません。",
       },
-      ...kabuSalonBillingFaq,
+      ...kabuSalonBillingFaq(enrollment.open),
       {
         q: "投資助言サービスですか?",
         a: "いいえ。投資の考え方と分析の過程を共有する会員制コミュニティであり、金融商品取引法上の投資助言・代理業ではありません。",

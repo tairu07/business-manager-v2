@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import KabuSalonV2Page, { metadata } from "@/app/kabu-salon/page";
 import { kabuSalonConfig, withTax, yen } from "@/config/kabuSalon";
+import { kabuSalonFreeStartNote } from "@/content/kabuSalon";
 import { kabuSalonV2Copy, memberVoices } from "@/content/kabuSalonV2";
 
 afterEach(cleanup);
@@ -54,7 +55,7 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
     expect(kabuSalonConfig.urls.lpV1).toBe("/kabu-salon/v1");
   });
 
-  it("価格は税込併記で、課金日と日割りなしの条件が書かれている", () => {
+  it("価格は税込併記で、支払いと課金日の条件が、いまの申込リンクに合わせて書かれている", () => {
     const { container } = render(<KabuSalonV2Page />);
     const text = container.textContent ?? "";
     const regular = yen(kabuSalonConfig.pricing.regular);
@@ -63,7 +64,24 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
     expect(text).toContain(`税込 ${tax}`);
     expect(text).toContain(`${regular}(税込 ${tax})`);
     expect(text).toContain("毎月1日");
-    expect(text).toContain("日割りはありません");
+    const limit = container.querySelector(".plan__limit")?.textContent ?? "";
+    const { enrollment, pricing } = kabuSalonConfig;
+    if (!enrollment.open) {
+      // 募集停止中は、お申込み時の条件(初月無料など)を約束しない
+      expect(limit).toContain("募集のときにご案内します");
+      expect(text).not.toContain("初月無料");
+      expect(text).not.toContain("お申込みの月は無料");
+    } else if (pricing.billing.firstPayment === "free") {
+      // 初月無料: 無料なのは「お申込みの月」で、課金は翌月1日から。条件を料金の欄に書く
+      expect(limit).toContain("お申込みの月は無料");
+      expect(limit).toContain("翌月1日から");
+      expect(text).not.toContain("初回はお申込み時に");
+      expect(text).not.toContain("日割りはありません");
+    } else {
+      expect(limit).toContain("初回はお申込み時に決済");
+      expect(limit).toContain("日割りはありません");
+      expect(text).not.toContain("初月無料");
+    }
     // 先行価格はもう売っていないので出さない
     expect(text).not.toContain(yen(kabuSalonConfig.pricing.earlyBird));
     expect(text).not.toContain("先着");
@@ -209,17 +227,61 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
     );
     expect(steps).toHaveLength(4);
     const heroNote = container.querySelector(".hero__note")?.textContent ?? "";
+    const after = container.querySelector(".hero__after");
     if (kabuSalonConfig.enrollment.open) {
       expect(steps[0]).toContain("申込ボタンから");
+      // 決済ページに出る商品名は、LPのサロン名と違う。流れの最初で知らせる
+      expect(steps[0]).toContain(kabuSalonConfig.checkout.productName);
       expect(heroNote).toContain("いつでも解約できます");
-      expect(container.querySelector(".hero__after")).toBeNull();
+      // 初月無料のリンクのあいだは、最初のボタンの下に、言葉と条件を並べて出す
+      if (kabuSalonFreeStartNote) expect(after?.textContent).toBe(kabuSalonFreeStartNote);
+      else expect(after).toBeNull();
     } else {
       expect(steps[0]).toContain("LINE");
       expect(steps.join("")).not.toContain("申込ボタンから");
       expect(heroNote).not.toContain("いつでも解約できます");
       expect(heroNote).toContain("今期の募集は終了しました");
-      expect(container.querySelector(".hero__after")?.textContent).toContain("LINE");
+      expect(after?.textContent).toContain("LINE");
     }
+  });
+
+  it("参加までの流れは、いまの決済ページの動きに合わせる(Discord のログインも、自動の付与も書かない)", () => {
+    const { container } = render(<KabuSalonV2Page />);
+    const text = container.textContent ?? "";
+    // 決済ページ(UnivaPay)に Discord のログインは無い。決済のあとの案内の方法は、決めつけずに書く
+    expect(text).not.toContain("Discordでログイン");
+    expect(text).not.toContain("1分ほど");
+    expect(text).not.toContain("自動で付与");
+    expect(container.querySelector("#flow")?.textContent).toContain(
+      "会員限定のDiscordへご案内します"
+    );
+  });
+
+  it("「初月無料」と書くのは募集中だけで、必ず条件(お申込みの月は0円・翌月1日から課金)を添える", () => {
+    const { container } = render(<KabuSalonV2Page />);
+    const text = container.textContent ?? "";
+    const { enrollment, pricing } = kabuSalonConfig;
+    const offered = enrollment.open && pricing.billing.firstPayment === "free";
+    expect(text.includes("初月無料")).toBe(offered);
+    if (!offered) return;
+    expect(kabuSalonFreeStartNote).toContain("お申込みの月は0円");
+    expect(kabuSalonFreeStartNote).toContain("翌月1日から");
+    // 最初のボタンの下と、最後のボタンの下の両方に、条件つきで出る
+    expect(container.querySelector(".hero__after")?.textContent).toBe(
+      kabuSalonFreeStartNote
+    );
+    expect(container.querySelector(".final__note")?.textContent).toBe(
+      kabuSalonFreeStartNote
+    );
+    // 月末に申し込んだ人が「まる1ヶ月無料」と受け取らないよう、FAQに書く
+    const faq = container.querySelector("#faq")?.textContent ?? "";
+    expect(faq).toContain("月末にお申込みの場合も、課金は翌月1日からです");
+    expect(faq).toContain("次回課金日");
+    expect(faq).toContain(
+      "無料の月のうちに解約のご連絡をいただいた場合、料金はかかりません"
+    );
+    // 締切の日付は書かない(決めていない締切を作らない)
+    expect(text).not.toMatch(/\d+月\d+日まで/);
   });
 
   it("会員の声は、許可を取った言葉が無いうちは欄ごと出さない", () => {

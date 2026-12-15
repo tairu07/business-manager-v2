@@ -63,7 +63,29 @@ describe("株分析サロン 法務ページ", () => {
     expect(text).toContain("自動更新");
     expect(text).toContain("毎月1日");
     expect(text).toContain("の前日まで");
-    expect(text).toContain("日割り計算を行いません");
+    if (pricing.billing.firstPayment === "free") {
+      // 初月無料: 無料から有料へ自動で移ること・課金が始まる日・無料のうちに解約した場合を書く
+      expect(text).toContain("お申込みの月は無料です(お申込み時の決済額は0円)");
+      expect(text).toContain("初回の課金日は、お申込みの翌月1日です");
+      expect(text).toContain("月末にお申込みの場合も同じです");
+      expect(text).toContain("次回課金日");
+      expect(text).toContain(
+        "初回の課金日の前日までに解約のお申し出がない場合、初回の課金日に月額料金が課金され"
+      );
+      expect(text).toContain(
+        "初回の課金日の前日までにご連絡いただいた場合、料金は発生しません。"
+      );
+      expect(text).not.toContain("初回はお申込み時に決済します");
+    } else {
+      expect(text).toContain("初回はお申込み時に決済します");
+      expect(text).toContain("日割り計算を行いません");
+      expect(text).not.toContain("お申込みの月は無料");
+    }
+    // 提供時期は、いまの決済ページの動きに合わせる(Discord のログインも、自動の付与も書かない)
+    expect(text).toContain("会員限定のDiscordへの参加方法をご案内します");
+    expect(text).not.toContain("Discordにログイン");
+    expect(text).not.toContain("1分ほど");
+    expect(text).toContain(`最終更新日 ${company.legalUpdatedAt}`);
     expect(text).toContain("返金");
     expect(text).toContain("クーリング・オフ");
     // 投資助言でない旨
@@ -102,6 +124,12 @@ describe("株分析サロン 法務ページ", () => {
     expect(text).toContain("第5条(契約期間・解約)");
     expect(text).toContain("第7条(禁止事項)");
     expect(text).toContain("大阪地方裁判所");
+    // 料金の条(第4条)は、申込リンクの条件が変わっても食い違わない書き方にする
+    expect(text).toContain(
+      "お申込み時の決済額と初回の課金日は、お申込みの際に決済ページへ表示します。"
+    );
+    expect(text).toContain("料金は月額であり、日割り計算は行いません。");
+    expect(text).toContain("決済ページでのお申込みの手続きが完了した時点で成立します");
     expect(text).toContain(
       `${yen(pricing.regular)}(税込 ${yen(withTax(pricing.regular))})`
     );
@@ -113,7 +141,7 @@ describe("株分析サロン 法務ページ", () => {
     expect(container.querySelectorAll("ul.legal__list").length).toBeGreaterThan(0);
   });
 
-  it("特商法表記: 初回0円の案内はローンチ期間中だけ載る(日本時間 9/30 23:59:59 まで)", () => {
+  it("特商法表記: 9月のローンチの「初回0円」の案内は、申込時に決済するリンクのときだけ、期日まで載る", () => {
     const inside = new Date("2026-09-30T23:59:59+09:00");
     const outside = new Date("2026-10-01T00:00:00+09:00");
     expect(isLaunchFreePeriod(inside)).toBe(true);
@@ -122,6 +150,13 @@ describe("株分析サロン 法務ページ", () => {
       doc
         .rows!.map((r) => (typeof r.value === "string" ? r.value : r.value.join("\n")))
         .join("\n");
+    if (pricing.billing.firstPayment === "free") {
+      // 初月無料のリンクのあいだは、日付に関係なく同じ文になる(9月の案内は出さない)
+      expect(text(getTokushoho(inside))).toBe(text(getTokushoho(outside)));
+      expect(text(getTokushoho(inside))).not.toContain("初回の決済額は0円となり");
+      expect(text(getTokushoho(outside))).not.toContain("2026年10月1日");
+      return;
+    }
     expect(text(getTokushoho(inside))).toContain("初回の決済額は0円");
     expect(text(getTokushoho(inside))).toContain("2026年10月1日");
     expect(text(getTokushoho(outside))).not.toContain("0円");

@@ -415,6 +415,11 @@ body:has(.ks) {
   letter-spacing: 0.1em;
   color: var(--kinari-dim);
 }
+/* 募集中の特典(初月無料)とその条件。待機の案内より少し目立たせる */
+.ks .hero__after--offer {
+  color: var(--gold);
+  line-height: 1.9;
+}
 .ks .hero__scroll {
   position: absolute;
   bottom: 36px;
@@ -1368,6 +1373,12 @@ body:has(.ks) {
 @media (max-width: 600px) {
   .ks .plan__limit {
     letter-spacing: 0.08em;
+  }
+}
+/* 幅320pxの画面でも、料金カードの一文の最後の「す。」だけが次の行に落ちないよう、字間をつめる */
+@media (max-width: 340px) {
+  .ks .plan__limit {
+    letter-spacing: 0;
   }
 }
 

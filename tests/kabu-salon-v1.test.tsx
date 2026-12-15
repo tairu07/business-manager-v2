@@ -103,8 +103,18 @@ describe("株分析サロン 前のLP(/kabu-salon/v1)", () => {
     expect(container.querySelector("#pricing .pricing-lead")?.textContent).toContain(
       "受け取るのは、その分析の過程そのものです。"
     );
-    // 参加までの流れは「Discordログイン → 決済 → 自動付与」
-    expect(text).toContain("Discordでログイン");
+    // 参加までの流れは、いまの決済ページの動きに合わせる(Discord のログインも、自動の付与も書かない)
+    expect(text).not.toContain("Discordでログイン");
+    expect(text).not.toContain("1分ほど");
+    expect(container.querySelector("#flow")?.textContent).toContain(
+      "会員限定のDiscordへご案内します"
+    );
+    // 募集を止めているあいだは、お申込み時の条件(初月無料など)を約束しない
+    if (!kabuSalonConfig.enrollment.v1Open) {
+      expect(text).not.toContain("初月無料");
+      expect(text).not.toContain("お申込みの月は無料");
+      expect(kabuSalonCopy.pricing.billing).toContain("募集のときにご案内します");
+    }
     expect(text).not.toContain("決済ID");
   });
 
@@ -203,7 +213,12 @@ describe("株分析サロン 前のLP(/kabu-salon/v1)", () => {
     expect(steps).toHaveLength(4);
     if (kabuSalonConfig.enrollment.v1Open) {
       expect(steps[0]).toContain("申込ボタンから");
-      expect(container.querySelector(".hero__after")).toBeNull();
+      const after = container.querySelector(".hero__after");
+      if (kabuSalonCopy.hero.openNote) {
+        expect(after?.textContent).toBe(kabuSalonCopy.hero.openNote);
+      } else {
+        expect(after).toBeNull();
+      }
     } else {
       // ボタンが LINE なのに「申込ボタンから」と案内しない
       expect(steps[0]).toContain("LINE");

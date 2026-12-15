@@ -297,7 +297,15 @@ export default function KabuSalonV1Page() {
               {copy.hero.ctaSecondary}
             </a>
           </div>
-          {open ? null : <p className="hero__after">{copy.waitlistNote}</p>}
+          {open ? (
+            copy.hero.openNote ? (
+              <p className="hero__after hero__after--offer">
+                <BreakAfter text={copy.hero.openNote} at="、" mobileOnly />
+              </p>
+            ) : null
+          ) : (
+            <p className="hero__after">{copy.waitlistNote}</p>
+          )}
         </div>
         <div className="hero__scroll" aria-hidden="true">
           <span className="hero__scroll-line" />
@@ -698,7 +706,9 @@ export default function KabuSalonV1Page() {
             <a className="btn btn--primary" href={ctaHref} id="cta-final">
               {copy.pricing.cta}
             </a>
-            <p className="final__note">{copy.hero.ctaNote}</p>
+            <p className="final__note">
+              <BreakAfter text={copy.hero.ctaNote} at="、" mobileOnly />
+            </p>
           </div>
         </section>
       </main>

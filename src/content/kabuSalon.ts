@@ -25,7 +25,45 @@ import { kabuSalonConfig, withTax, yen } from "@/config/kabuSalon";
  * 過去の売買は「事実の記述」に留め、将来を保証しない旨を免責に置く。
  */
 
-const { pricing, operator, name, zoom, enrollment } = kabuSalonConfig;
+const { pricing, operator, name, zoom, enrollment, checkout } = kabuSalonConfig;
+
+/**
+ * いまの申込リンクが「初月無料」か(config の pricing.billing.firstPayment)。
+ * ここで言う初月無料は「お申込みの月は0円。月額の課金は翌月1日から」。まる1ヶ月が無料になるわけではない
+ * (月末に申し込んでも、課金は翌月1日)。LPで「初月無料」と書くときは、この条件を同じ場所に必ず添える。
+ */
+const firstFree = pricing.billing.firstPayment === "free";
+const billingDay = pricing.billing.dayOfMonth;
+
+/**
+ * 料金の欄に出す、支払いと課金日の一文(特商法の「支払時期」と同じ中身にする)。
+ * 募集を止めているLPでは、お申込み時の条件を約束しない言い方にする(次の募集で条件が変わることがあるため)。
+ * 料金カードの中では「。」「、」の切れ目で折る(Phrases)。スマホの幅に入るよう、切れ目の間は17字までにする。
+ */
+export function kabuSalonBillingLine(open: boolean): string {
+  if (!open) {
+    return `月額の課金は、毎月${billingDay}日に自動で更新されます。お申込み時のお支払いと課金が始まる日は、募集のときにご案内します。`;
+  }
+  return firstFree
+    ? `お申込みの月は無料です。月額の課金は翌月${billingDay}日から始まり、以後は毎月${billingDay}日に自動で更新されます。`
+    : `初回はお申込み時に決済し、2ヶ月目からは、毎月${billingDay}日に自動で更新されます。日割りはありません。`;
+}
+
+/**
+ * 募集中、申込ボタンのそばに出す一言(初月無料のリンクのときだけ。それ以外は null)。
+ * 「初月無料」という言葉と、その条件を、同じ一文に並べる。
+ */
+export const kabuSalonFreeStartNote = firstFree
+  ? `初月無料。お申込みの月は0円で、月額の課金は翌月${billingDay}日からです。`
+  : null;
+
+/** 募集中、最後のボタンの下に出す一言 */
+export const kabuSalonOpenCtaNote =
+  kabuSalonFreeStartNote ?? "初回はお申込み時に、1ヶ月分を決済します。";
+
+/** 決済の方法と、決済のあとの案内(3つのLPの料金の注記で使う) */
+export const kabuSalonPaymentNote =
+  "決済はクレジットカードです。登録が終わったら、会員限定のDiscordへご案内します。";
 
 /** ボタンの文言(募集中は申込、停止中は LINE で待機) */
 const ctaLabel = enrollment.v1Open
@@ -53,23 +91,33 @@ export const kabuSalonSharedFaq = [
   },
   {
     q: "Discordを使ったことがありません。",
-    a: "無料のアカウントを作るだけで使えます。申込の最初にDiscordのログイン画面が出るので、アカウントが無い方はそこから作れます。",
+    a: "無料のアカウントを作るだけで使えます。参加のご案内の前に作っておくと、スムーズに入れます。",
   },
 ] as const;
 
 /**
- * お金と解約の質問(前のLP・新LPで共通)。事実は特商法の「支払時期」「解約方法」と揃える。
+ * お金と解約の質問(3つのLPで共通)。事実は特商法の「支払時期」「解約方法」と揃える。
+ * 募集を止めているLPでは、お申込み時の条件を約束しない(kabuSalonBillingLine と同じ考え方)。
  */
-export const kabuSalonBillingFaq = [
-  {
-    q: "月の途中で入ったら、料金はどうなりますか?",
-    a: `初回はお申込み時に1ヶ月分(税込 ${yen(withTax(pricing.regular))})を決済します。2ヶ月目からは毎月${pricing.billing.dayOfMonth}日の課金です。日割りはありません。`,
-  },
-  {
-    q: "解約はいつでもできますか?",
-    a: `できます。Discord内の運営宛メッセージで、課金日(毎月${pricing.billing.dayOfMonth}日)の前日までに連絡いただければ、次回以降の課金を止めます。お支払い済みの期間の末日までは、そのまま参加できます。`,
-  },
-] as const;
+export function kabuSalonBillingFaq(open: boolean) {
+  const monthly = `税込 ${yen(withTax(pricing.regular))}`;
+  const midMonth = !open
+    ? `月額の課金日は、毎月${billingDay}日です。お申込み時のお支払いと課金が始まる日は、募集のときにご案内します。`
+    : firstFree
+      ? `お申込みの月は無料です(お申込み時のお支払いは0円)。月額(${monthly})の課金は、翌月${billingDay}日から始まります。月末にお申込みの場合も、課金は翌月${billingDay}日からです。課金が始まる日は、決済ページに「次回課金日」として表示されます。`
+      : `初回はお申込み時に1ヶ月分(${monthly})を決済します。2ヶ月目からは毎月${billingDay}日の課金です。日割りはありません。`;
+  const cancel = `できます。Discord内の運営宛メッセージで、課金日(毎月${billingDay}日)の前日までに連絡いただければ、次回以降の課金を止めます。お支払い済みの期間の末日までは、そのまま参加できます。`;
+  return [
+    { q: "月の途中で入ったら、料金はどうなりますか?", a: midMonth },
+    {
+      q: "解約はいつでもできますか?",
+      a:
+        open && firstFree
+          ? `${cancel}無料の月のうちに解約のご連絡をいただいた場合、料金はかかりません。`
+          : cancel,
+    },
+  ] as const;
+}
 
 /** 免責事項のうち、過去の株の売買の記述(シリウスビジョンなど)についての一文 */
 const PAST_TRADES_NOTE =
@@ -103,8 +151,10 @@ export const kabuSalonCopy = {
     navCta: enrollment.v1Open ? "申し込む" : "LINEで待機",
     ctaSecondary: "なぜ作ったかを読む",
     ctaNote: enrollment.v1Open
-      ? "Discordでログインして決済すると、1分ほどで会員の部屋が開きます。"
+      ? kabuSalonOpenCtaNote
       : "次の募集は、LINEで最初にお知らせします。",
+    /** 募集中、ヒーローのボタンの下に出す一言(初月無料のリンクのときだけ。それ以外は null) */
+    openNote: kabuSalonFreeStartNote,
   },
 
   /** なぜ作ったか(本人の言葉をほぼそのまま) */
@@ -357,11 +407,11 @@ export const kabuSalonCopy = {
       : pricing.earlyBirdOpen
         ? "先行価格は、在籍している限り値上げしません。"
         : null,
-    /** 初回の決済と日割りなし(特商法の「支払時期」と同じ内容) */
-    billing: `初回はお申込み時に決済し、2ヶ月目からは毎月${pricing.billing.dayOfMonth}日に自動で更新されます。日割りはありません。`,
+    /** 初回の支払いと課金日(特商法の「支払時期」と同じ内容) */
+    billing: kabuSalonBillingLine(enrollment.v1Open),
     notes: [
       `解約はDiscord内の運営宛メッセージで、いつでもできます(課金日である毎月${pricing.billing.dayOfMonth}日の前日まで)。`,
-      "決済はクレジットカード。Discordでログインしてから決済するので、完了後1分ほどで会員限定の部屋が開きます。",
+      kabuSalonPaymentNote,
     ],
     /** ローンチ期間中だけ表示する(isLaunchFreePeriod) */
     launchNote: `${pricing.billing.launchFreeUntilLabel}までのお申込みは初回0円。初回の課金は${pricing.billing.firstChargeDate}です。`,
@@ -372,18 +422,20 @@ export const kabuSalonCopy = {
     heading: "参加までの流れ",
     title: "申込から、参加まで。",
     steps: [
-      "申込ボタンから申込ページへ進み、Discordでログインします。サーバーへの参加は自動で行われます。",
-      "メールアドレスを入力し、クレジットカードで決済します。",
-      "決済が確認されると、1分ほどで会員の権限が自動で付与されます。",
-      "会員限定の部屋が開きます。次のZoom配信からご参加ください。",
+      `申込ボタンから決済ページへ進みます。決済ページには「${checkout.productName}」と表示されます。`,
+      firstFree
+        ? "お名前・メールアドレス・電話番号と、クレジットカードを入力します。お申込み時のお支払いは0円です。"
+        : "お名前・メールアドレス・電話番号を入力し、クレジットカードで決済します。",
+      "登録が終わったら、会員限定のDiscordへご案内します。",
+      "会員限定の部屋に入ったら、次のZoom配信からご参加ください。",
     ],
     /** 募集停止中(ボタンが LINE のとき)の流れ */
     closedTitle: "LINEの追加から、参加まで。",
     closedSteps: [
       "「LINE@で待機する」からLINEを追加します。次の募集が始まるときに、LINEでお知らせします。",
-      "募集が始まったら、申込ページへ進み、Discordでログインします。サーバーへの参加は自動で行われます。",
-      "メールアドレスを入力し、クレジットカードで決済します。1分ほどで会員の権限が付きます。",
-      "会員限定の部屋が開きます。次のZoom配信からご参加ください。",
+      "募集が始まったら、決済ページへ進み、お名前・メールアドレス・電話番号と、クレジットカードを入力します。",
+      "登録が終わったら、会員限定のDiscordへご案内します。",
+      "会員限定の部屋に入ったら、次のZoom配信からご参加ください。",
     ],
   },
 
@@ -411,7 +463,7 @@ export const kabuSalonCopy = {
         q: "何人くらいのサロンですか?",
         a: `最初の募集で20人を超えました。目標は${pricing.goalMembers}人です。人数が増えても、毎週のZoom配信で質問に答える形は変えません。`,
       },
-      ...kabuSalonBillingFaq,
+      ...kabuSalonBillingFaq(enrollment.v1Open),
       {
         q: "投資助言サービスですか?",
         a: "いいえ。投資の考え方と分析の過程を共有する会員制コミュニティであり、金融商品取引法上の投資助言・代理業ではありません。",

@@ -1,5 +1,11 @@
 import { kabuSalonConfig, withTax, yen } from "@/config/kabuSalon";
-import { kabuSalonBillingFaq, kabuSalonSharedFaq } from "@/content/kabuSalon";
+import {
+  kabuSalonBillingFaq,
+  kabuSalonBillingLine,
+  kabuSalonFreeStartNote,
+  kabuSalonOpenCtaNote,
+  kabuSalonSharedFaq,
+} from "@/content/kabuSalon";
 import { kabuSalonV2Copy } from "@/content/kabuSalonV2";
 
 /**
@@ -29,7 +35,7 @@ import { kabuSalonV2Copy } from "@/content/kabuSalonV2";
  * - 本名・社名は出さない。会員の声・数字・締切を作らない
  */
 
-const { operator, name, zoom } = kabuSalonConfig;
+const { operator, name, zoom, enrollment } = kabuSalonConfig;
 const { pricing } = kabuSalonConfig;
 
 const price = `月額 ${yen(pricing.regular)}(税込 ${yen(withTax(pricing.regular))})`;
@@ -237,7 +243,9 @@ export const kabuSalonV3Copy = {
     ctaSecondary: "スイッチの中身を見る",
     /** 2つ目のボタンが飛ぶ先の節 */
     secondaryTarget: "switch",
-    ctaNote: "Discordでログインして決済すると、1分ほどで会員の部屋が開きます。",
+    ctaNote: kabuSalonOpenCtaNote,
+    /** 募集中、ヒーローのボタンの下に出す一言(初月無料のリンクのときだけ。それ以外は null) */
+    openNote: kabuSalonFreeStartNote,
   },
 
   /** 1:1:1 の3本の柱の名前(ヒーローの帯と、ratio の節で使う) */
@@ -255,7 +263,7 @@ export const kabuSalonV3Copy = {
       "個別面談は、行動を一手進める時間で、これから入る方の回数は、募集のときにお知らせします。",
     ],
     tag: "月額会員",
-    limit: kabuSalonV2Copy.pricing.limit,
+    limit: kabuSalonBillingLine(enrollment.v3Open),
     /** 本線のLPの一覧に、個別面談と副業の知識を足して7行に収めた */
     includes: [
       `週${zoom.perWeek}回のZoom配信(録画あり)`,
@@ -325,7 +333,7 @@ export const kabuSalonV3Copy = {
         a: "月額と、週1回のZoom配信の約束は、今と同じです。看板も、株の分析のままです。変わるかもしれないのは、面談の回数です。今は月1回。今後は3ヶ月に1回ほどに減らし、毎月の面談は別のコースにすることを考えています(時期と料金は未定)。あわせて、1:1:1 という目指す形を掲げ、副業の知識の共有を、これから進めていく考えです。",
       },
       ...kabuSalonSharedFaq,
-      ...kabuSalonBillingFaq,
+      ...kabuSalonBillingFaq(enrollment.v3Open),
       {
         q: "投資助言サービスですか?",
         a: "いいえ。投資の考え方と分析の過程を共有する会員制コミュニティであり、金融商品取引法上の投資助言・代理業ではありません。",

@@ -11,6 +11,8 @@ import { isLaunchFreePeriod, kabuSalonConfig, withTax, yen } from "@/config/kabu
 
 const { name, company, pricing, zoom, urls } = kabuSalonConfig;
 const { billing } = pricing;
+/** いまの申込リンクが初月無料か(お申込みの月は0円。課金は翌月の課金日から)。LPの文言と同じ設定を見る */
+const firstFree = billing.firstPayment === "free";
 
 export type LegalRow = {
   readonly label: string;
@@ -43,7 +45,9 @@ const contactLine = `メール: ${company.email} / 電話: ${company.tel}`;
 
 /**
  * 特定商取引法に基づく表記(通信販売・継続的役務)。
- * 支払時期の「初回0円」の案内はローンチ期間中だけ載せるため、描画時刻を受け取る。
+ * 支払時期は、いまの申込リンクの条件(billing.firstPayment)に合わせる。
+ * - "free": お申込みの月は無料。無料から有料へ自動で移ることと、課金が始まる日、無料のうちに解約した場合を書く。
+ * - "charged": 申込時に決済。2026年9月のローンチの「初回0円」の案内は期日までだけ載せるため、描画時刻を受け取る。
  */
 export function getTokushoho(now: Date = new Date()): LegalDoc {
   return {
@@ -101,19 +105,25 @@ export function getTokushoho(now: Date = new Date()): LegalDoc {
       },
       {
         label: "支払時期",
-        value: [
-          `初回はお申込み時に決済します。2ヶ月目以降は毎月${billing.dayOfMonth}日に、ご登録のクレジットカードへ自動で課金されます(継続課金)。初回の決済額は日割り計算を行いません。`,
-          ...(isLaunchFreePeriod(now)
-            ? [
-                `${billing.launchFreeUntilLabel}までにお申込みいただいた場合、初回の決済額は0円となり、初回の課金は${billing.firstChargeDate}です。`,
-              ]
-            : []),
-        ],
+        value: firstFree
+          ? [
+              `お申込みの月は無料です(お申込み時の決済額は0円)。初回の課金日は、お申込みの翌月${billing.dayOfMonth}日です。月末にお申込みの場合も同じです。`,
+              "初回の課金日は、お申込みの際、決済ページに「次回課金日」として表示します。",
+              `初回の課金日の前日までに解約のお申し出がない場合、初回の課金日に月額料金が課金され、以後は毎月${billing.dayOfMonth}日に、ご登録のクレジットカードへ自動で課金されます(継続課金)。`,
+            ]
+          : [
+              `初回はお申込み時に決済します。2ヶ月目以降は毎月${billing.dayOfMonth}日に、ご登録のクレジットカードへ自動で課金されます(継続課金)。初回の決済額は日割り計算を行いません。`,
+              ...(isLaunchFreePeriod(now)
+                ? [
+                    `${billing.launchFreeUntilLabel}までにお申込みいただいた場合、初回の決済額は0円となり、初回の課金は${billing.firstChargeDate}です。`,
+                  ]
+                : []),
+            ],
       },
       {
         label: "サービスの提供時期",
         value: [
-          "お申込みページでDiscordにログインし、決済が完了すると、1分ほどで会員権限が自動で付与され、直ちに会員限定コンテンツをご利用いただけます。",
+          "お申込み(決済ページでのご登録)の完了後、会員限定のDiscordへの参加方法をご案内します。ご参加いただいた時点から、会員限定コンテンツをご利用いただけます。",
           "Zoom配信はDiscord内で告知する日程で実施します。",
         ],
       },
@@ -127,6 +137,9 @@ export function getTokushoho(now: Date = new Date()): LegalDoc {
         value: [
           "Discord内の運営宛メッセージ、または下記メールアドレスへのご連絡で、いつでも解約できます。",
           `次回の課金日(毎月${billing.dayOfMonth}日)の前日までにご連絡いただいた場合、次回以降の課金を停止します。解約後も、お支払い済みの期間の末日までサービスをご利用いただけます。`,
+          ...(firstFree
+            ? ["初回の課金日の前日までにご連絡いただいた場合、料金は発生しません。"]
+            : []),
           `連絡先 ${contactLine}`,
         ],
       },
@@ -303,7 +316,7 @@ export const terms: LegalDoc = {
       heading: "第3条(申込みと契約の成立)",
       list: [
         "本サービスの利用を希望する方は、本規約、プライバシーポリシーおよび特定商取引法に基づく表記に同意のうえ、当社所定の決済ページからお申込みください。",
-        "利用契約は、決済が完了した時点で成立します。",
+        "利用契約は、決済ページでのお申込みの手続きが完了した時点で成立します。",
         "未成年の方は、法定代理人の同意を得たうえでお申込みください。",
         "当社は、過去に本規約に違反した方、その他当社が不適切と判断した方のお申込みをお断りすることがあります。",
       ],
@@ -313,7 +326,7 @@ export const terms: LegalDoc = {
       heading: "第4条(料金と支払い)",
       list: [
         `本サービスの利用料金は、${regular}です。先行価格(${early})でお申込みいただいた会員の料金は、在籍を継続している限り据え置きます。`,
-        `料金はクレジットカードによる継続課金でお支払いいただきます。初回はお申込み時に、2ヶ月目以降は毎月${billing.dayOfMonth}日に自動で課金されます。初回の決済額は日割り計算を行いません。決済は${company.paymentProvider}を通じて行います。`,
+        `料金はクレジットカードによる継続課金でお支払いいただきます。お申込み時の決済額と初回の課金日は、お申込みの際に決済ページへ表示します。以後は毎月${billing.dayOfMonth}日に自動で課金されます。料金は月額であり、日割り計算は行いません。決済は${company.paymentProvider}を通じて行います。`,
         "当社は、料金を改定することがあります。改定する場合は、適用の1ヶ月前までにDiscordまたはメールで通知します。",
       ],
       ordered: true,

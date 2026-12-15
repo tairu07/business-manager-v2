@@ -206,7 +206,7 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     ).not.toBeNull();
   });
 
-  it("価格は税込併記で、課金日と日割りなしの条件が書かれている", () => {
+  it("価格は税込併記で、支払いと課金日の条件が、いまの申込リンクに合わせて書かれている", () => {
     const { container } = render(<KabuSalonV3Page />);
     const text = container.textContent ?? "";
     const regular = yen(kabuSalonConfig.pricing.regular);
@@ -215,7 +215,22 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     expect(text).toContain(`税込 ${tax}`);
     expect(text).toContain(`${regular}(税込 ${tax})`);
     expect(text).toContain("毎月1日");
-    expect(text).toContain("日割りはありません");
+    const limit = container.querySelector(".plan__limit")?.textContent ?? "";
+    const { enrollment, pricing } = kabuSalonConfig;
+    if (!enrollment.v3Open) {
+      // 募集を止めているあいだは、お申込み時の条件(初月無料など)を約束しない
+      expect(limit).toContain("募集のときにご案内します");
+      expect(text).not.toContain("初月無料");
+      expect(text).not.toContain("お申込みの月は無料");
+    } else if (pricing.billing.firstPayment === "free") {
+      expect(limit).toContain("お申込みの月は無料");
+      expect(limit).toContain("翌月1日から");
+    } else {
+      expect(limit).toContain("日割りはありません");
+    }
+    // 決済ページに Discord のログインは無い。自動の付与も書かない
+    expect(text).not.toContain("Discordでログイン");
+    expect(text).not.toContain("1分ほど");
     expect(text).not.toContain(yen(kabuSalonConfig.pricing.earlyBird));
   });
 

@@ -242,7 +242,15 @@ export default function KabuSalonV2Page() {
               {copy.hero.ctaSecondary}
             </a>
           </div>
-          {open ? null : <p className="hero__after">{kabuSalonCopy.waitlistNote}</p>}
+          {open ? (
+            copy.hero.openNote ? (
+              <p className="hero__after hero__after--offer">
+                <BreakAfter text={copy.hero.openNote} at="、" mobileOnly />
+              </p>
+            ) : null
+          ) : (
+            <p className="hero__after">{kabuSalonCopy.waitlistNote}</p>
+          )}
         </div>
         <div className="hero__scroll" aria-hidden="true">
           <span className="hero__scroll-line" />
@@ -456,7 +464,9 @@ export default function KabuSalonV2Page() {
                   <small>/ 月(税抜)</small>
                 </div>
                 <div className="plan__tax">税込 {yen(withTax(pricing.regular))}</div>
-                <div className="plan__limit">{copy.pricing.limit}</div>
+                <div className="plan__limit">
+                  <Phrases text={copy.pricing.limit} after={["。", "、"]} />
+                </div>
                 <ul className="plan__list">
                   {copy.pricing.includes.map((item) => (
                     <li key={item}>{item}</li>
