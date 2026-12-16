@@ -264,7 +264,7 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
       (el) => el.textContent ?? ""
     );
     expect(steps[2]).toContain("招待リンク");
-    expect(steps[2]).toContain("メール");
+    expect(steps[2]).toContain("招待リンクがメールで届きます");
     expect(steps[3]).toContain("招待リンクを開いて");
     expect(text).not.toContain("会員限定のDiscordへご案内します");
   });
@@ -287,6 +287,15 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
     );
     expect(lostMail?.a).toContain("迷惑メール");
     expect(lostMail?.a).toContain(`「${tokushoho.title}」のお問い合わせ先`);
+    // まだ Discord に入れていない人が解約したいときの連絡先も、同じ答えに書く。
+    // メールでの解約は、特商法の「解約方法」に前からある(LPの解約の案内は Discord のメッセージだけ)
+    expect(lostMail?.a).toContain(
+      "Discordに入る前に解約したいときも、同じページのメールアドレスへご連絡ください"
+    );
+    const cancelRow = tokushoho.rows!.find((r) => r.label === "解約方法")!;
+    const cancelText =
+      typeof cancelRow.value === "string" ? cancelRow.value : cancelRow.value.join("\n");
+    expect(cancelText).toContain("メールアドレスへのご連絡で、いつでも解約できます");
     expect(kabuSalonCopy.footer.tokushoho).toBe(tokushoho.title);
     // 特商法の「サービスの提供時期」も同じ事実。届かないときの連絡先は、同じ表の下にある
     const labels = tokushoho.rows!.map((row) => row.label);
@@ -297,8 +306,16 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
     expect(labels.indexOf("お問い合わせ")).toBeGreaterThan(
       labels.indexOf("サービスの提供時期")
     );
-    // 分かっていないこと(届くまでの時間・自動かどうか・届く先のアドレス)は、どこにも書かない。
-    // 届くまでの時間を本人に確認して書き足すときは、ここも合わせて直す
+    // 分かっていないこと(届くまでの時間・自動か手作業か・差出人・招待リンクの期限・届く先のアドレス)は、
+    // どこにも書かない。本人に確認して書き足すときは、ここも合わせて直す
+    const UNKNOWN = [
+      // 届くまでの時間と、自動か手作業か
+      /すぐ|自動|手動|手作業|即|直後|直ちに|ただちに|速やか|まもなく|間もなく|ほどなく|同時|その場|当日|翌日|翌営業日|以内|まで(に|で)|[0-90-9数]+十?(分|時間|営業日|日|週間)/,
+      // 届く先のアドレス(「…アドレスに届きます」「…アドレス宛てにお送りします」など)
+      /アドレス(に|へ|宛)[^。]*(届|送)/,
+      // 差出人と、招待リンクの期限
+      /期限|有効|差出人|(から|より)(届|お送り|送)/,
+    ];
     for (const sentence of [
       steps[2],
       steps[3],
@@ -307,10 +324,21 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
       lostMail!.a,
       rowText,
     ]) {
-      expect(sentence).not.toMatch(
-        /すぐ|自動|即時|直後|まもなく|以内|[0-90-9]+(分|時間|営業日|日)/
-      );
-      expect(sentence).not.toMatch(/入力したメールアドレス|ご登録のメールアドレス/);
+      for (const pattern of UNKNOWN) expect(sentence).not.toMatch(pattern);
+    }
+    // 上の決まりが、ありそうな書き方を実際に止めることも確かめておく
+    for (const bad of [
+      "数分で届きます。",
+      "当日中にお送りします。",
+      "翌営業日までにお送りします。",
+      "速やかにお送りします。",
+      "決済と同時に届きます。",
+      "入力したメールアドレスに、招待リンクが届きます。",
+      "ご登録のメールアドレス宛てにお送りします。",
+      "招待リンクの有効期限は7日間です。",
+      "運営より届きます。",
+    ]) {
+      expect(UNKNOWN.some((pattern) => pattern.test(bad))).toBe(true);
     }
   });
 

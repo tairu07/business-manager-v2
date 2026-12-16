@@ -58,9 +58,13 @@ describe("初月無料のリンクで募集中のとき(firstPayment が free)",
         (el) => el.textContent ?? ""
       );
       expect(steps[2]).toContain("招待リンク");
-      expect(steps[2]).toContain("メール");
+      expect(steps[2]).toContain("招待リンクがメールで届きます");
       expect(steps[3]).toContain("招待リンクを開いて");
       expect(text).not.toContain("会員限定のDiscordへご案内します");
+      // 料金の注記にも、同じ事実が出る(画面に出た文を見る)
+      expect(container.querySelector("#pricing .pricing-note")?.textContent).toContain(
+        "Discordの招待リンクがメールで届きます"
+      );
       expect(text).not.toContain("Discordでログイン");
       expect(text).not.toContain("1分ほど");
       // 申込時に決済する、とは書かない。「まる1ヶ月無料」と読める言い方もしない

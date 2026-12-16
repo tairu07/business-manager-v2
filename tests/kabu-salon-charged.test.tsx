@@ -50,6 +50,10 @@ describe("申込時に決済するリンクのとき(firstPayment が charged)",
       expect(container.querySelector("#faq")?.textContent).toContain(
         "初回はお申込み時に1ヶ月分"
       );
+      // 料金の注記にも、同じ事実が出る(画面に出た文を見る)
+      expect(container.querySelector("#pricing .pricing-note")?.textContent).toContain(
+        "Discordの招待リンクがメールで届きます"
+      );
     }
   );
 

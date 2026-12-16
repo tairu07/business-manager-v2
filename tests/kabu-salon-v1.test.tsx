@@ -111,7 +111,7 @@ describe("株分析サロン 前のLP(/kabu-salon/v1)", () => {
       (el) => el.textContent ?? ""
     );
     expect(flowSteps[2]).toContain("招待リンク");
-    expect(flowSteps[2]).toContain("メール");
+    expect(flowSteps[2]).toContain("招待リンクがメールで届きます");
     expect(flowSteps[3]).toContain("招待リンクを開いて");
     expect(text).not.toContain("会員限定のDiscordへご案内します");
     // 募集を止めているあいだは、お申込み時の条件(初月無料など)を約束しない

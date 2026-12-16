@@ -64,9 +64,13 @@ describe("募集停止中(初月無料のリンクのまま)", () => {
       );
       expect(steps).toHaveLength(4);
       expect(steps[2]).toContain("招待リンク");
-      expect(steps[2]).toContain("メール");
+      expect(steps[2]).toContain("招待リンクがメールで届きます");
       expect(steps[3]).toContain("招待リンクを開いて");
       expect(flow).not.toContain("会員限定のDiscordへご案内します");
+      // 料金の注記にも、同じ事実が出る(画面に出た文を見る)
+      expect(container.querySelector("#pricing .pricing-note")?.textContent).toContain(
+        "Discordの招待リンクがメールで届きます"
+      );
     }
   );
 });
