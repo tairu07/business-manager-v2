@@ -61,9 +61,25 @@ export const kabuSalonFreeStartNote = firstFree
 export const kabuSalonOpenCtaNote =
   kabuSalonFreeStartNote ?? "初回はお申込み時に、1ヶ月分を決済します。";
 
-/** 決済の方法と、決済のあとの案内(3つのLPの料金の注記で使う) */
-export const kabuSalonPaymentNote =
-  "決済はクレジットカードです。登録が終わったら、会員限定のDiscordへご案内します。";
+/** 法務ページの題。フッターのリンクと、FAQ の案内で同じ名前を使う */
+const TOKUSHOHO_LABEL = "特定商取引法に基づく表記";
+
+/**
+ * お申込みのあと、Discord に入るまで。確かめてある事実は「招待リンクがメールで届く」まで
+ * (2026/12/16 本人の回答「メールでDiscordの招待リンク来るよ。」)。
+ * 届くまでの時間・自動か手作業か・差出人・招待リンクの期限・届く先のアドレスは分かっていないので、書かない
+ * (「すぐ」「自動で」「入力したメールアドレスに」など)。特商法の「サービスの提供時期」と同じ中身にする。
+ */
+const INVITE_BY_MAIL = "お申込みのあと、Discordの招待リンクがメールで届きます。";
+
+/** 決済の方法と、お申込みのあとの案内(3つのLPの料金の注記で使う) */
+export const kabuSalonPaymentNote = `決済はクレジットカードです。${INVITE_BY_MAIL}`;
+
+/** 参加までの流れの、最後の2つ(募集中も、募集停止中も同じ文にする) */
+const AFTER_SIGNUP_STEPS = [
+  `${INVITE_BY_MAIL}見当たらないときは、迷惑メールのフォルダもご確認ください。`,
+  "招待リンクを開いて、会員限定のDiscordに入ります。次のZoom配信からご参加ください。",
+] as const;
 
 /** ボタンの文言(募集中は申込、停止中は LINE で待機) */
 const ctaLabel = enrollment.v1Open
@@ -73,8 +89,9 @@ const ctaLabel = enrollment.v1Open
   : "LINE@で待機する";
 
 /**
- * 参加の手間や不安に答える質問(前のLP・新LPで共通)。
+ * 参加の手間や不安に答える質問(3つのLPで共通)。
  * 事実は特商法(動作環境)・プライバシーポリシー(カメラとマイクはオフで参加できる)と揃える。
+ * Discord と招待のメールの質問は、特商法の「サービスの提供時期」と揃える。
  */
 export const kabuSalonSharedFaq = [
   {
@@ -91,7 +108,12 @@ export const kabuSalonSharedFaq = [
   },
   {
     q: "Discordを使ったことがありません。",
-    a: "無料のアカウントを作るだけで使えます。参加のご案内の前に作っておくと、スムーズに入れます。",
+    a: "無料のアカウントを作るだけで使えます。メールで届く招待リンクを開く前に作っておくと、スムーズに入れます。",
+  },
+  {
+    // LPの本文には問い合わせ先を出していないので、届かない人の行き先を、法務ページの連絡先へつなぐ
+    q: "招待のメールが届かないときは、どうすればいいですか?",
+    a: `迷惑メールのフォルダをご確認ください。見当たらないときは、ページの下にある「${TOKUSHOHO_LABEL}」のお問い合わせ先までご連絡ください。`,
   },
 ] as const;
 
@@ -426,16 +448,14 @@ export const kabuSalonCopy = {
       firstFree
         ? "お名前・メールアドレス・電話番号と、クレジットカードを入力します。お申込み時のお支払いは0円です。"
         : "お名前・メールアドレス・電話番号を入力し、クレジットカードで決済します。",
-      "登録が終わったら、会員限定のDiscordへご案内します。",
-      "会員限定の部屋に入ったら、次のZoom配信からご参加ください。",
+      ...AFTER_SIGNUP_STEPS,
     ],
     /** 募集停止中(ボタンが LINE のとき)の流れ */
     closedTitle: "LINEの追加から、参加まで。",
     closedSteps: [
       "「LINE@で待機する」からLINEを追加します。次の募集が始まるときに、LINEでお知らせします。",
       "募集が始まったら、決済ページへ進み、お名前・メールアドレス・電話番号と、クレジットカードを入力します。",
-      "登録が終わったら、会員限定のDiscordへご案内します。",
-      "会員限定の部屋に入ったら、次のZoom配信からご参加ください。",
+      ...AFTER_SIGNUP_STEPS,
     ],
   },
 
@@ -490,10 +510,10 @@ export const kabuSalonCopy = {
 
   footer: {
     privacyPolicy: "プライバシーポリシー",
-    tokushoho: "特定商取引法に基づく表記",
+    tokushoho: TOKUSHOHO_LABEL,
     terms: "利用規約",
     contact: "お問い合わせ",
-    operatorNote: "運営者情報は「特定商取引法に基づく表記」に記載しています。",
+    operatorNote: `運営者情報は「${TOKUSHOHO_LABEL}」に記載しています。`,
     copyright: `© 2026 ${name}`,
     handleLabel: operator.handle,
   },

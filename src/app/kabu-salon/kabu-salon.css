@@ -865,6 +865,8 @@ body:has(.ks) {
   font-size: 0.82rem;
   color: var(--kinari-dim);
   line-height: 2;
+  /* 最後の1〜2文字だけが次の行に落ちるのを減らす(対応しているブラウザだけ) */
+  text-wrap: pretty;
 }
 @media (max-width: 960px) {
   .ks .precepts {
@@ -1348,6 +1350,7 @@ body:has(.ks) {
   font-size: 0.78rem;
   color: var(--kinari-dim);
   line-height: 1.9;
+  text-wrap: pretty;
 }
 .ks .pricing-note__launch {
   color: var(--gold);
@@ -1440,6 +1443,7 @@ body:has(.ks) {
   color: var(--kinari-dim);
   line-height: 2;
   max-width: 720px;
+  text-wrap: pretty;
 }
 @media (max-width: 600px) {
   .ks .faq__q {

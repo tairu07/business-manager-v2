@@ -58,6 +58,15 @@ describe("募集停止中(初月無料のリンクのまま)", () => {
       expect(flow).toContain("LINE");
       expect(flow).not.toContain("申込ボタンから");
       expect(flow).not.toContain(kabuSalonConfig.checkout.productName);
+      // 募集停止中の流れも、お申込みのあとは同じ事実(Discord の招待リンクがメールで届く)
+      const steps = Array.from(container.querySelectorAll("#flow .precept__desc")).map(
+        (el) => el.textContent ?? ""
+      );
+      expect(steps).toHaveLength(4);
+      expect(steps[2]).toContain("招待リンク");
+      expect(steps[2]).toContain("メール");
+      expect(steps[3]).toContain("招待リンクを開いて");
+      expect(flow).not.toContain("会員限定のDiscordへご案内します");
     }
   );
 });

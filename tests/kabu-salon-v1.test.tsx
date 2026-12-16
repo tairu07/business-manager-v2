@@ -106,9 +106,14 @@ describe("株分析サロン 前のLP(/kabu-salon/v1)", () => {
     // 参加までの流れは、いまの決済ページの動きに合わせる(Discord のログインも、自動の付与も書かない)
     expect(text).not.toContain("Discordでログイン");
     expect(text).not.toContain("1分ほど");
-    expect(container.querySelector("#flow")?.textContent).toContain(
-      "会員限定のDiscordへご案内します"
+    // お申込みのあとは、Discord の招待リンクがメールで届く(募集中も停止中も、流れの3・4番目)
+    const flowSteps = Array.from(container.querySelectorAll("#flow .precept__desc")).map(
+      (el) => el.textContent ?? ""
     );
+    expect(flowSteps[2]).toContain("招待リンク");
+    expect(flowSteps[2]).toContain("メール");
+    expect(flowSteps[3]).toContain("招待リンクを開いて");
+    expect(text).not.toContain("会員限定のDiscordへご案内します");
     // 募集を止めているあいだは、お申込み時の条件(初月無料など)を約束しない
     if (!kabuSalonConfig.enrollment.v1Open) {
       expect(text).not.toContain("初月無料");
@@ -254,6 +259,7 @@ describe("株分析サロン 前のLP(/kabu-salon/v1)", () => {
       "聞くだけでも大丈夫",
       "スマホだけでも参加",
       "Discordを使ったことがありません",
+      "招待のメールが届かないときは",
       "月の途中で入ったら",
       "解約はいつでも",
     ]) {

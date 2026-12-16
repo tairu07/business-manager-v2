@@ -53,7 +53,14 @@ describe("初月無料のリンクで募集中のとき(firstPayment が free)",
       // 流れ: 申込時の支払いは0円。Discord のログインも、自動の付与も書かない
       const flow = container.querySelector("#flow")?.textContent ?? "";
       expect(flow).toContain("お申込み時のお支払いは0円です");
-      expect(flow).toContain("会員限定のDiscordへご案内します");
+      // お申込みのあとは、Discord の招待リンクがメールで届く
+      const steps = Array.from(container.querySelectorAll("#flow .precept__desc")).map(
+        (el) => el.textContent ?? ""
+      );
+      expect(steps[2]).toContain("招待リンク");
+      expect(steps[2]).toContain("メール");
+      expect(steps[3]).toContain("招待リンクを開いて");
+      expect(text).not.toContain("会員限定のDiscordへご案内します");
       expect(text).not.toContain("Discordでログイン");
       expect(text).not.toContain("1分ほど");
       // 申込時に決済する、とは書かない。「まる1ヶ月無料」と読める言い方もしない
@@ -84,5 +91,9 @@ describe("初月無料のリンクで募集中のとき(firstPayment が free)",
     expect(text).toContain("料金は発生しません");
     expect(text).not.toContain("初回はお申込み時に決済します");
     expect(text).not.toContain("Discordにログイン");
+    // お申込みのあとの案内も、LPと同じ事実(招待リンクがメールで届く)。「サービスの提供時期」の行だけを見る
+    const row = getTokushoho().rows!.find((r) => r.label === "サービスの提供時期")!;
+    const rowText = typeof row.value === "string" ? row.value : row.value.join("\n");
+    expect(rowText).toContain("招待リンクをメールでお送りします");
   });
 });

@@ -304,12 +304,13 @@ describe("株分析サロン 3つ目のLP(/kabu-salon/v3。本業・副業・投
     expect(promise?.a).toContain("損をすることもあります");
     // このLPだけの質問は7つ。すでに会員の人への説明もある
     expect(faq.some((item) => item.q.includes("すでに会員です"))).toBe(true);
-    expect(faq).toHaveLength(7 + 4 + 2 + 1);
+    expect(faq).toHaveLength(7 + 5 + 2 + 1);
     for (const q of [
       "出られない日",
       "聞くだけでも大丈夫",
       "スマホだけでも参加",
       "Discordを使ったことがありません",
+      "招待のメールが届かないときは",
       "月の途中で入ったら",
       "解約はいつでも",
       "投資助言サービスですか",

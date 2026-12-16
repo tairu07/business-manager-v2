@@ -81,8 +81,13 @@ describe("株分析サロン 法務ページ", () => {
       expect(text).toContain("日割り計算を行いません");
       expect(text).not.toContain("お申込みの月は無料");
     }
-    // 提供時期は、いまの決済ページの動きに合わせる(Discord のログインも、自動の付与も書かない)
-    expect(text).toContain("会員限定のDiscordへの参加方法をご案内します");
+    // 提供時期は、いまの決済ページの動きに合わせる(Discord のログインも、自動の付与も書かない)。
+    // お申込みのあと、招待リンクをメールで送る。届かないときの連絡先も書く
+    expect(text).toContain("会員限定のDiscordへの招待リンクをメールでお送りします");
+    expect(text).toContain(
+      "招待のメールが届かない場合は、下記のお問い合わせ先までご連絡ください"
+    );
+    expect(text).not.toContain("参加方法をご案内します");
     expect(text).not.toContain("Discordにログイン");
     expect(text).not.toContain("1分ほど");
     expect(text).toContain(`最終更新日 ${company.legalUpdatedAt}`);

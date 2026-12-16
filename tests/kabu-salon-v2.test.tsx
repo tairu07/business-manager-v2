@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import KabuSalonV2Page, { metadata } from "@/app/kabu-salon/page";
 import { kabuSalonConfig, withTax, yen } from "@/config/kabuSalon";
-import { kabuSalonFreeStartNote } from "@/content/kabuSalon";
+import {
+  kabuSalonCopy,
+  kabuSalonFreeStartNote,
+  kabuSalonPaymentNote,
+  kabuSalonSharedFaq,
+} from "@/content/kabuSalon";
+import { getTokushoho } from "@/content/kabuSalonLegal";
 import { kabuSalonV2Copy, memberVoices } from "@/content/kabuSalonV2";
 
 afterEach(cleanup);
@@ -187,6 +193,7 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
       "聞くだけでも大丈夫",
       "スマホだけでも参加",
       "Discordを使ったことがありません",
+      "招待のメールが届かないときは",
       "月の途中で入ったら",
       "解約はいつでも",
     ]) {
@@ -248,13 +255,63 @@ describe("株分析サロン 本線のLP(/kabu-salon。新LP)", () => {
   it("参加までの流れは、いまの決済ページの動きに合わせる(Discord のログインも、自動の付与も書かない)", () => {
     const { container } = render(<KabuSalonV2Page />);
     const text = container.textContent ?? "";
-    // 決済ページ(UnivaPay)に Discord のログインは無い。決済のあとの案内の方法は、決めつけずに書く
+    // 決済ページ(UnivaPay)に Discord のログインは無い。お申込みのあと、招待リンクがメールで届く
+    // (2026/12/16 本人の回答)。届くまでの時間や、自動かどうかは分かっていないので書かない
     expect(text).not.toContain("Discordでログイン");
     expect(text).not.toContain("1分ほど");
     expect(text).not.toContain("自動で付与");
-    expect(container.querySelector("#flow")?.textContent).toContain(
-      "会員限定のDiscordへご案内します"
+    const steps = Array.from(container.querySelectorAll("#flow .precept__desc")).map(
+      (el) => el.textContent ?? ""
     );
+    expect(steps[2]).toContain("招待リンク");
+    expect(steps[2]).toContain("メール");
+    expect(steps[3]).toContain("招待リンクを開いて");
+    expect(text).not.toContain("会員限定のDiscordへご案内します");
+  });
+
+  it("お申込みのあと Discord に入るまで: 確かめてある事実(招待リンクがメールで届く)だけを書く", () => {
+    const { steps, closedSteps } = kabuSalonCopy.flow;
+    // 募集中も停止中も、流れの最後の2つは同じ文
+    expect(closedSteps.slice(2)).toEqual(steps.slice(2));
+    expect(kabuSalonPaymentNote).toContain("Discordの招待リンクがメールで届きます");
+    const discordFaq = kabuSalonSharedFaq.find((item) =>
+      item.q.includes("Discordを使ったことがありません")
+    );
+    expect(discordFaq?.a).toContain("招待リンク");
+    expect(discordFaq?.a).toContain("メール");
+    expect(discordFaq?.a).not.toContain("参加のご案内の前に");
+    // メールが届かない人の行き先を、LPにも書く(LPの本文に問い合わせ先は無いので、法務ページへつなぐ)
+    const tokushoho = getTokushoho();
+    const lostMail = kabuSalonSharedFaq.find((item) =>
+      item.q.includes("招待のメールが届かないときは")
+    );
+    expect(lostMail?.a).toContain("迷惑メール");
+    expect(lostMail?.a).toContain(`「${tokushoho.title}」のお問い合わせ先`);
+    expect(kabuSalonCopy.footer.tokushoho).toBe(tokushoho.title);
+    // 特商法の「サービスの提供時期」も同じ事実。届かないときの連絡先は、同じ表の下にある
+    const labels = tokushoho.rows!.map((row) => row.label);
+    const row = tokushoho.rows!.find((r) => r.label === "サービスの提供時期")!;
+    const rowText = typeof row.value === "string" ? row.value : row.value.join("\n");
+    expect(rowText).toContain("招待リンクをメールでお送りします");
+    expect(rowText).toContain("下記のお問い合わせ先");
+    expect(labels.indexOf("お問い合わせ")).toBeGreaterThan(
+      labels.indexOf("サービスの提供時期")
+    );
+    // 分かっていないこと(届くまでの時間・自動かどうか・届く先のアドレス)は、どこにも書かない。
+    // 届くまでの時間を本人に確認して書き足すときは、ここも合わせて直す
+    for (const sentence of [
+      steps[2],
+      steps[3],
+      kabuSalonPaymentNote,
+      discordFaq!.a,
+      lostMail!.a,
+      rowText,
+    ]) {
+      expect(sentence).not.toMatch(
+        /すぐ|自動|即時|直後|まもなく|以内|[0-90-9]+(分|時間|営業日|日)/
+      );
+      expect(sentence).not.toMatch(/入力したメールアドレス|ご登録のメールアドレス/);
+    }
   });
 
   it("「初月無料」と書くのは募集中だけで、必ず条件(お申込みの月は0円・翌月1日から課金)を添える", () => {
